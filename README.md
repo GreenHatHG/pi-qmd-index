@@ -12,9 +12,15 @@ Register in pi's `settings.json` packages array:
 { "extensions": ["/home/jooooody0710/projects/pi-qmd-index"] }
 ```
 
+## Configuration
+
+- `QMD_INDEX_COMMAND` — how to invoke qmd, whitespace-split into argv (e.g. `"enclave unboxexec -- qmd"`). Default: `enclave unboxexec -- qmd` when `ENCLAVE_SANDBOX=1`, otherwise plain `qmd`.
+
 ## Behavior notes
 
 - Always a full-machine update (no per-collection env scoping).
 - Cross-process file lock at `/tmp/qmd-index.lock`: if another pi agent on the same machine is already updating, this run is skipped and retried on the next settle. Stale locks (older than 10 min) are broken automatically.
 - Fire-and-forget: dedup via a Set, one update at a time; failed runs re-queue their paths for the next settle.
 - Status shows a generic "updating index…" (no file counts); the notify after completion carries the parsed qmd summary. Failures notify with the last 400 chars of qmd output.
+
+Inside an SRT sandbox (`ENCLAVE_SANDBOX=1`), qmd must run via the `enclave unboxexec` hop; the auto-detected default handles this, or set `QMD_INDEX_COMMAND` explicitly.

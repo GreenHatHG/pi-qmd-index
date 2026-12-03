@@ -44,9 +44,21 @@ function tail(s: string, n = 400): string {
 	return s.length <= n ? s : "…" + s.slice(-n);
 }
 
+// How to invoke qmd. Override with QMD_INDEX_COMMAND (whitespace-split argv),
+// e.g. "enclave unboxexec -- qmd" inside SRT sandboxes. Auto-detects otherwise.
+function qmdCommand(): string[] {
+	if (process.env.QMD_INDEX_COMMAND) {
+		return process.env.QMD_INDEX_COMMAND.trim().split(/\s+/);
+	}
+	return process.env.ENCLAVE_SANDBOX === "1"
+		? ["enclave", "unboxexec", "--", "qmd"]
+		: ["qmd"];
+}
+
 function runQmd(args: string[], timeoutMs: number): Promise<{ ok: boolean; output: string }> {
 	return new Promise((resolve) => {
-		const child = spawn("qmd", args, { stdio: ["ignore", "pipe", "pipe"] });
+		const argv = [...qmdCommand(), ...args];
+		const child = spawn(argv[0]!, argv.slice(1), { stdio: ["ignore", "pipe", "pipe"] });
 		let output = "";
 		let done = false;
 		child.stdout.on("data", (d: Buffer) => { output += d.toString(); });
